@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>矽基民調｜TPOC台灣議題研究中心 — AI選情模擬平台</title>
+<meta name="description" content="矽基民調用AI打造3,000位虛擬選民，像細胞培養一樣同時觀察好幾種平行情境會如何發展，讓團隊在正式投入資源前，先看清每個決策的後座力。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAF6EE;
+  --bg-alt:#F2EBDB;
+  --surface:#FFFFFF;
+  --surface-tint:#FFFDF7;
+  --border:#E5DBC5;
+  --border-strong:#D6C9A9;
+  --ink:#211C14;
+  --ink-mid:#6C6353;
+  --ink-dim:#A89C84;
+  --green:#2F8F5B;
+  --green-dim:rgba(47,143,91,0.10);
+  --red:#C1442E;
+  --red-dim:rgba(193,68,46,0.10);
+  --amber:#C0902B;
+  --amber-dim:rgba(192,144,43,0.12);
+  --blue:#3E6FA6;
+  --blue-dim:rgba(62,111,166,0.10);
+  --font-display:'Noto Serif TC', serif;
+  --font-body:'Noto Sans TC', sans-serif;
+  --font-mono:'IBM Plex Mono', 'Consolas', monospace;
+  --maxw:1180px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  line-height:1.65;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+img,svg{display:block; max-width:100%;}
+a{color:inherit; text-decoration:none;}
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px;}
+.mono{font-family:var(--font-mono);}
+.serif{font-family:var(--font-display);}
+
+/* paper / agar stipple texture */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background-image: radial-gradient(circle, rgba(33,28,20,0.10) 1px, transparent 1.4px);
+  background-size: 16px 16px;
+  opacity:0.5;
+  pointer-events:none;
+  z-index:0;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 0%, transparent 75%);
+}
+
+/* ---------- NAV ---------- */
+header{
+  position:sticky; top:0; z-index:100;
+  background:rgba(250,246,238,0.88);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+nav{
+  max-width:var(--maxw); margin:0 auto; padding:16px 24px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.brand{display:flex; align-items:center; gap:11px;}
+.brand-mark{
+  width:38px; height:38px; border-radius:50%;
+  background:var(--surface);
+  border:1.5px solid var(--ink);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--border-strong);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-display); font-weight:700; color:var(--ink); font-size:16px;
+  flex-shrink:0;
+}
+.brand-text{display:flex; flex-direction:column; line-height:1.15;}
+.brand-text .name{font-family:var(--font-display); font-weight:700; font-size:17px; letter-spacing:0.5px;}
+.brand-text .sub{font-family:var(--font-mono); font-size:9.5px; color:var(--ink-dim); letter-spacing:1.5px;}
+.nav-links{display:flex; gap:30px; align-items:center;}
+.nav-links a{font-size:14px; color:var(--ink-mid); transition:color .2s;}
+.nav-links a:hover{color:var(--ink);}
+.nav-cta{
+  font-family:var(--font-mono); font-size:12.5px; font-weight:600;
+  background:var(--ink); color:var(--bg);
+  padding:10px 18px; border-radius:100px;
+  border:1px solid var(--ink);
+  transition:transform .15s, box-shadow .15s;
+  white-space:nowrap;
+}
+.nav-cta:hover{transform:translateY(-1px); box-shadow:0 4px 16px rgba(33,28,20,0.25);}
+.nav-toggle{display:none; flex-direction:column; gap:5px; background:none; border:none; cursor:pointer; padding:6px;}
+.nav-toggle span{width:22px; height:2px; background:var(--ink);}
+.mobile-menu{display:none;}
+
+/* ---------- SECTION shared ---------- */
+section{position:relative; z-index:1;}
+.eyebrow{
+  display:inline-flex; align-items:center; gap:9px;
+  font-family:var(--font-mono); font-size:11px; letter-spacing:1.5px;
+  color:var(--green); text-transform:uppercase;
+  background:var(--surface); border:1px dashed var(--border-strong);
+  padding:7px 14px; border-radius:100px;
+  margin-bottom:20px;
+}
+.dot-pulse{
+  width:6px; height:6px; border-radius:50%; background:var(--green);
+  box-shadow:0 0 0 0 rgba(47,143,91,0.6);
+  animation:pulse 2.2s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(47,143,91,0.5);}
+  70%{box-shadow:0 0 0 8px rgba(47,143,91,0);}
+  100%{box-shadow:0 0 0 0 rgba(47,143,91,0);}
+}
+.section-head{max-width:640px; margin-bottom:56px;}
+.section-tag{
+  font-family:var(--font-mono); font-size:11.5px; color:var(--blue);
+  letter-spacing:2px; text-transform:uppercase; margin-bottom:14px; display:block;
+}
+h1,h2,h3,h4{font-weight:700; letter-spacing:-0.01em; font-family:var(--font-display);}
+h2{font-size:clamp(27px,3.2vw,40px); font-weight:900; line-height:1.35;}
+.section-head p{color:var(--ink-mid); font-size:16.5px; margin-top:14px; font-family:var(--font-body);}
+.reveal{opacity:0; transform:translateY(22px); transition:opacity .7s ease, transform .7s ease;}
+.reveal.in{opacity:1; transform:translateY(0);}
+
+/* specimen sticker tag */
+.specimen-tag{
+  font-family:var(--font-mono); font-size:11px; color:var(--ink-mid);
+  background:var(--surface-tint); border:1px dashed var(--border-strong);
+  padding:6px 12px 6px 10px; border-radius:3px;
+  display:inline-flex; align-items:center; gap:6px;
+  box-shadow:2px 3px 8px rgba(33,28,20,0.08);
+}
+.specimen-tag .pin{width:6px; height:6px; border-radius:50%; background:var(--red); flex-shrink:0;}
+
+/* ---------- HERO ---------- */
+.hero{padding:80px 0 60px; position:relative; overflow:hidden;}
+.hero-bg-glow{
+  position:absolute; top:-160px; left:50%; transform:translateX(-50%);
+  width:900px; height:900px; border-radius:50%;
+  background:radial-gradient(circle, rgba(47,143,91,0.08) 0%, transparent 62%);
+  pointer-events:none; z-index:0;
+}
+.hero-inner{position:relative; z-index:2; text-align:center;}
+.hero h1{
+  font-size:clamp(32px,5.2vw,58px);
+  font-weight:900;
+  line-height:1.35;
+  max-width:820px; margin:0 auto 22px;
+}
+.hero h1 .hl{color:var(--green); font-style:italic;}
+.hero-sub{
+  max-width:600px; margin:0 auto 36px; color:var(--ink-mid); font-size:17px;
+}
+.hero-ctas{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:52px;}
+.btn-primary{
+  font-family:var(--font-mono); font-weight:600; font-size:13.5px;
+  background:var(--ink); color:var(--bg);
+  padding:15px 26px; border-radius:100px; border:1px solid var(--ink);
+  display:inline-flex; align-items:center; gap:8px;
+  transition:transform .15s, box-shadow .15s;
+}
+.btn-primary:hover{transform:translateY(-2px); box-shadow:0 10px 26px rgba(33,28,20,0.24);}
+.btn-secondary{
+  font-family:var(--font-mono); font-weight:500; font-size:13.5px;
+  background:transparent; color:var(--ink);
+  padding:15px 26px; border-radius:100px; border:1px solid var(--border-strong);
+  transition:border-color .15s, background .15s;
+}
+.btn-secondary:hover{border-color:var(--ink-mid); background:var(--surface);}
+
+/* hero stat strip - reagent label style */
+.stat-strip{
+  display:grid; grid-template-columns:repeat(4,1fr);
+  max-width:820px; margin:0 auto 60px;
+  border:1px solid var(--border); border-radius:16px; overflow:hidden;
+  background:var(--surface);
+}
+.stat-strip div{padding:20px 12px; text-align:center; border-right:1px dashed var(--border);}
+.stat-strip div:last-child{border-right:none;}
+.stat-strip .cap{font-family:var(--font-mono); font-size:9.5px; color:var(--ink-dim); letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+.stat-strip .num{font-family:var(--font-mono); font-size:clamp(19px,2.4vw,26px); font-weight:600; color:var(--green);}
+.stat-strip .lbl{font-size:12px; color:var(--ink-mid); margin-top:4px;}
+
+/* hero petri dish panel */
+.dish-panel{
+  max-width:960px; margin:0 auto; position:relative;
+  border:1px solid var(--border); border-radius:20px;
+  background:var(--surface); overflow:visible;
+  box-shadow:0 30px 70px -30px rgba(33,28,20,0.28);
+}
+.dish-panel-inner{padding:32px 28px 30px; overflow:hidden; border-radius:20px;}
+.dish-panel-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding-bottom:20px; margin-bottom:24px; border-bottom:1px solid var(--border);
+  font-family:var(--font-mono); font-size:12px; color:var(--ink-dim);
+}
+.dish-panel-head .live{display:flex; align-items:center; gap:8px; color:var(--green);}
+.dish-row{display:flex; justify-content:center; gap:32px; flex-wrap:wrap; padding:8px 0 26px;}
+.dish{display:flex; flex-direction:column; align-items:center; gap:12px;}
+.dish-glass{
+  width:128px; height:128px; border-radius:50%; position:relative;
+  background:var(--surface-tint);
+  border:2px solid var(--ink);
+  box-shadow: 0 0 0 5px var(--bg), 0 0 0 6px var(--border-strong), inset 0 2px 10px rgba(33,28,20,0.06);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+.dish-glass svg{width:100%; height:100%;}
+.blob{animation:grow 4.5s ease-in-out infinite; transform-origin:center;}
+@keyframes grow{0%,100%{transform:scale(1);} 50%{transform:scale(1.06);}}
+.dish-label{text-align:center;}
+.dish-label .t{font-size:12.5px; color:var(--ink-mid); margin-bottom:3px;}
+.dish-label .v{font-family:var(--font-mono); font-weight:700; font-size:15px;}
+.v.down{color:var(--red);}
+.v.up{color:var(--green);}
+.v.flat{color:var(--blue);}
+.dish-panel .specimen-tag{
+  position:absolute; top:-16px; right:28px; transform:rotate(-3deg); z-index:3;
+}
+.dish-legend{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:18px;
+  font-family:var(--font-mono); font-size:11.5px; color:var(--ink-mid);
+  border-top:1px dashed var(--border); padding-top:18px;
+}
+.dish-legend span{display:inline-flex; align-items:center; gap:6px;}
+.dish-legend i{width:9px; height:9px; border-radius:50%; display:inline-block;}
+
+/* ---------- PROBLEM ---------- */
+.problem{padding:90px 0; background:var(--bg-alt); border-top:1px solid var(--border); border-bottom:1px solid var(--border);}
+.problem-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+.problem-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:26px 22px;}
+.problem-card .big{font-family:var(--font-mono); font-size:30px; font-weight:700; color:var(--red);}
+.problem-card .desc{font-size:13.5px; color:var(--ink-mid); margin-top:10px;}
+
+/* ---------- ADVANTAGES ---------- */
+.advantages{padding:110px 0;}
+.adv-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+.adv-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:32px 28px; transition:border-color .2s, transform .2s;
+}
+.adv-card:hover{border-color:var(--green); transform:translateY(-4px);}
+.adv-icon{
+  width:52px; height:52px; border-radius:50%; margin-bottom:20px;
+  background:var(--green-dim); border:1.5px solid var(--green);
+  display:flex; align-items:center; justify-content:center;
+}
+.adv-card .idx{font-family:var(--font-mono); font-size:11px; color:var(--ink-dim); margin-bottom:10px; display:block;}
+.adv-card h3{font-size:19px; margin-bottom:10px; font-weight:700;}
+.adv-card p{font-size:14.5px; color:var(--ink-mid); font-family:var(--font-body);}
+
+/* ---------- CASE STUDIES ---------- */
+.cases{padding:110px 0; background:var(--bg-alt); border-top:1px solid var(--border); border-bottom:1px solid var(--border);}
+.tab-bar{display:flex; gap:10px; margin-bottom:36px; flex-wrap:wrap;}
+.tab-btn{
+  font-family:var(--font-mono); font-size:12.5px; font-weight:500;
+  padding:11px 18px; border-radius:100px; border:1px solid var(--border-strong);
+  background:var(--surface); color:var(--ink-mid); cursor:pointer;
+  transition:all .2s;
+}
+.tab-btn.active{background:var(--green-dim); border-color:var(--green); color:var(--green);}
+.case-panel{display:none;}
+.case-panel.active{display:block;}
+.case-layout{display:grid; grid-template-columns:1.1fr 0.9fr; gap:40px; align-items:start;}
+.case-card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:32px;}
+.case-card h3{font-size:21px; margin-bottom:6px; font-weight:700;}
+.case-card .tagline{font-family:var(--font-mono); font-size:11.5px; color:var(--blue); margin-bottom:20px; display:block;}
+.scenario-list{list-style:none; margin:18px 0; display:flex; flex-direction:column; gap:10px;}
+.scenario-list li{
+  display:flex; gap:12px; align-items:flex-start; font-size:14px; color:var(--ink-mid);
+  padding:10px 14px; background:var(--bg-alt); border-radius:8px; border:1px solid var(--border);
+}
+.scenario-list b{font-family:var(--font-mono); color:var(--green); flex-shrink:0;}
+.insight-list{list-style:none; margin-top:18px; display:flex; flex-direction:column; gap:12px;}
+.insight-list li{font-size:14px; color:var(--ink-mid); padding-left:22px; position:relative;}
+.insight-list li::before{content:"○"; position:absolute; left:0; color:var(--green); font-family:var(--font-mono); font-size:11px; top:3px;}
+.metric-box{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px;}
+.metric-row{padding:16px 0; border-bottom:1px dashed var(--border);}
+.metric-row:last-child{border-bottom:none;}
+.metric-row-top{display:flex; justify-content:space-between; align-items:center;}
+.metric-row .lbl{font-size:13.5px; color:var(--ink-mid);}
+.metric-row .val{font-family:var(--font-mono); font-weight:700; font-size:16px;}
+.val.down{color:var(--red);}
+.val.up{color:var(--green);}
+.bar-track{height:6px; background:var(--bg-alt); border-radius:3px; margin-top:9px; overflow:hidden;}
+.bar-fill{height:100%; border-radius:3px; background:var(--green); width:0%; transition:width 1.2s ease;}
+.bar-fill.alert{background:var(--red);}
+.highlight-stat{
+  margin-top:20px; padding:20px; border-radius:12px;
+  background:var(--green-dim); border:1px dashed var(--green);
+}
+.highlight-stat .n{font-family:var(--font-mono); font-size:26px; font-weight:700; color:var(--green);}
+.highlight-stat .t{font-size:13px; color:var(--ink-mid); margin-top:6px;}
+
+/* ---------- METHODOLOGY BENTO ---------- */
+.method{padding:110px 0;}
+.bento{display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:minmax(150px,auto); gap:16px;}
+.bento .cell{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px; transition:border-color .2s; position:relative;}
+.bento .cell:hover{border-color:var(--blue);}
+.bento .cell.big{grid-column:span 2; grid-row:span 2;}
+.bento .cell.wide{grid-column:span 2;}
+.bento .cell .tag{font-family:var(--font-mono); font-size:10.5px; color:var(--blue); letter-spacing:1px; margin-bottom:12px; display:block;}
+.bento .cell h4{font-size:16.5px; margin-bottom:8px; font-weight:700;}
+.bento .cell p{font-size:13.5px; color:var(--ink-mid); font-family:var(--font-body);}
+.bento .num-big{font-family:var(--font-mono); font-size:48px; font-weight:700; color:var(--blue); line-height:1;}
+.gen-tags{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+.gen-tags span{
+  font-family:var(--font-mono); font-size:10.5px; padding:5px 10px; border-radius:100px;
+  background:var(--bg-alt); border:1px dashed var(--border-strong); color:var(--ink-mid);
+}
+.decision-tags{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+.decision-tags span{
+  font-family:var(--font-mono); font-size:10.5px; padding:5px 10px; border-radius:4px;
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--surface-tint); border:1px solid var(--border); color:var(--ink-mid);
+}
+.decision-tags span i{width:7px; height:7px; border-radius:50%; display:inline-block;}
+
+/* ---------- AUDIENCE ---------- */
+.audience{padding:110px 0; background:var(--bg-alt); border-top:1px solid var(--border); border-bottom:1px solid var(--border);}
+.aud-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:16px;}
+.aud-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:24px 20px; display:flex; flex-direction:column; min-height:270px;
+  transition:transform .2s, border-color .2s;
+}
+.aud-card:hover{transform:translateY(-4px); border-color:var(--green);}
+.aud-card .k{font-family:var(--font-mono); font-size:10.5px; color:var(--ink-dim); margin-bottom:10px;}
+.aud-card h4{font-size:15.5px; margin-bottom:14px; line-height:1.4; font-weight:700;}
+.aud-card .who{font-size:12.5px; color:var(--ink-mid); margin-bottom:14px; flex-grow:1; font-family:var(--font-body);}
+.aud-card .func{
+  font-size:12.5px; color:var(--green); border-top:1px dashed var(--border); padding-top:14px; font-family:var(--font-body);
+}
+
+/* ---------- TRACKING COMPARE ---------- */
+.tracking{padding:110px 0;}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+.compare-card{border-radius:16px; padding:30px; border:1px solid var(--border);}
+.compare-card.old{background:var(--surface);}
+.compare-card.new{background:var(--green-dim); border-color:var(--green);}
+.compare-card .head{font-family:var(--font-mono); font-size:11.5px; letter-spacing:1px; margin-bottom:22px; text-transform:uppercase;}
+.compare-card.old .head{color:var(--red);}
+.compare-card.new .head{color:var(--green);}
+.compare-row{display:flex; justify-content:space-between; padding:14px 0; border-bottom:1px dashed var(--border); font-size:14px;}
+.compare-row:last-child{border-bottom:none;}
+.compare-row .v{font-family:var(--font-mono); font-weight:700;}
+
+/* ---------- FINAL CTA ---------- */
+.final-cta{padding:120px 0; text-align:center; position:relative;}
+.final-cta blockquote{
+  max-width:760px; margin:0 auto 40px; font-size:clamp(17px,2vw,22px);
+  color:var(--ink-mid); line-height:1.8; font-weight:500; font-family:var(--font-display);
+}
+.final-cta blockquote b{color:var(--ink); font-weight:700;}
+.strategy-pair{
+  display:flex; gap:16px; justify-content:center; margin:32px 0 44px; flex-wrap:wrap;
+}
+.strategy-pair div{
+  font-family:var(--font-mono); font-size:12.5px; padding:10px 18px; border-radius:100px;
+  border:1px dashed var(--border-strong); color:var(--ink-mid);
+}
+.strategy-pair div.a{border-color:var(--green); color:var(--green);}
+.strategy-pair div.b{border-color:var(--blue); color:var(--blue);}
+
+/* ---------- FOOTER ---------- */
+footer{border-top:1px solid var(--border); padding:44px 0; background:var(--bg-alt);}
+.foot-inner{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;}
+.foot-links{display:flex; gap:26px; font-size:13px; color:var(--ink-dim);}
+.foot-links a:hover{color:var(--ink-mid);}
+.foot-copy{font-size:11.5px; color:var(--ink-dim); font-family:var(--font-mono);}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:980px){
+  .problem-grid{grid-template-columns:repeat(2,1fr);}
+  .adv-grid{grid-template-columns:1fr;}
+  .case-layout{grid-template-columns:1fr;}
+  .bento{grid-template-columns:repeat(2,1fr);}
+  .bento .cell.big{grid-column:span 2;}
+  .aud-grid{grid-template-columns:repeat(2,1fr);}
+  .compare{grid-template-columns:1fr;}
+  .stat-strip{grid-template-columns:repeat(2,1fr);}
+  .stat-strip div:nth-child(2){border-right:none;}
+  .dish-glass{width:104px; height:104px;}
+}
+@media (max-width:720px){
+  .nav-links{display:none;}
+  .nav-toggle{display:flex;}
+  .nav-cta{display:none;}
+  .mobile-menu.open{
+    display:flex; flex-direction:column; gap:2px; padding:12px 24px 20px;
+    border-top:1px solid var(--border);
+  }
+  .mobile-menu a{padding:12px 0; font-size:15px; color:var(--ink-mid); border-bottom:1px solid var(--border);}
+  .mobile-menu .nav-cta{display:block; text-align:center; margin-top:14px;}
+  .problem-grid{grid-template-columns:1fr;}
+  .aud-grid{grid-template-columns:1fr;}
+  .foot-inner{flex-direction:column; align-items:flex-start;}
+  .dish-row{gap:20px;}
+  .dish-panel .specimen-tag{right:16px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <div class="brand">
+      <div class="brand-mark">矽</div>
+      <div class="brand-text">
+        <span class="name">矽基民調</span>
+        <span class="sub">TPOC · CULTURE-BASED POLLING</span>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="#advantages">核心優勢</a>
+      <a href="#cases">實證案例</a>
+      <a href="#method">方法論</a>
+      <a href="#audience">適用場景</a>
+      <a href="#tracking">追蹤方案</a>
+    </div>
+    <a href="#cta" class="nav-cta">預約情境兵推</a>
+    <button class="nav-toggle" id="navToggle" aria-label="開啟選單"><span></span><span></span><span></span></button>
+  </nav>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#advantages">核心優勢</a>
+    <a href="#cases">實證案例</a>
+    <a href="#method">方法論</a>
+    <a href="#audience">適用場景</a>
+    <a href="#tracking">追蹤方案</a>
+    <a href="#cta" class="nav-cta">預約情境兵推</a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-glow"></div>
+  <div class="wrap hero-inner">
+    <div class="eyebrow"><span class="dot-pulse"></span>TPOC 台灣議題研究中心 出品</div>
+    <h1>把選戰，先養在<span class="hl">培養皿</span>裡看一次結果。</h1>
+    <p class="hero-sub">矽基民調用 AI 打造 3,000 位虛擬選民，像細胞培養一樣同時觀察好幾種平行情境會如何發展——分鐘級看見結果，正式開戰前先知道答案。</p>
+    <div class="hero-ctas">
+      <a href="#cta" class="btn-primary">預約情境兵推 →</a>
+      <a href="#cases" class="btn-secondary">看兒虐案模擬實證</a>
+    </div>
+
+    <div class="stat-strip reveal">
+      <div><span class="cap">Sample Size</span><div class="num mono">3,000</div><div class="lbl">虛擬樣本受眾池</div></div>
+      <div><span class="cap">Attributes</span><div class="num mono">28</div><div class="lbl">項行為屬性欄位</div></div>
+      <div><span class="cap">Turnaround</span><div class="num mono">分鐘級</div><div class="lbl">情境模擬速度</div></div>
+      <div><span class="cap">Carryover</span><div class="num mono">0</div><div class="lbl">記憶殘留偏誤</div></div>
+    </div>
+
+    <div class="dish-panel reveal">
+      <div class="specimen-tag"><span class="pin"></span>SAMPLE.042 · 台北兒虐案</div>
+      <div class="dish-panel-inner">
+        <div class="dish-panel-head">
+          <span>平行情境培養 — 候選人好感度變化觀察</span>
+          <span class="live"><span class="dot-pulse"></span>培養中 · LIVE</span>
+        </div>
+        <div class="dish-row">
+          <div class="dish">
+            <div class="dish-glass">
+              <svg viewBox="0 0 128 128"><path class="blob" d="M64,26 C82,26 100,42 100,64 C100,86 82,102 64,102 C46,102 28,88 28,66 C28,44 46,26 64,26 Z" fill="#3E6FA6" fill-opacity="0.55"/></svg>
+            </div>
+            <div class="dish-label"><div class="t">無事件基準</div><div class="v flat mono">基準值</div></div>
+          </div>
+          <div class="dish">
+            <div class="dish-glass">
+              <svg viewBox="0 0 128 128"><path class="blob" style="animation-delay:.3s" d="M64,40 C76,40 88,52 88,64 C88,78 76,88 64,88 C52,88 40,78 40,64 C40,50 52,40 64,40 Z" fill="#C1442E" fill-opacity="0.55"/></svg>
+            </div>
+            <div class="dish-label"><div class="t">事件曝光</div><div class="v down mono">-18.9%</div></div>
+          </div>
+          <div class="dish">
+            <div class="dish-glass">
+              <svg viewBox="0 0 128 128"><path class="blob" style="animation-delay:.6s" d="M64,46 C72,46 82,54 82,64 C82,76 72,82 64,82 C56,82 46,76 46,64 C46,54 56,46 64,46 Z" fill="#C1442E" fill-opacity="0.7"/></svg>
+            </div>
+            <div class="dish-label"><div class="t">公開道歉</div><div class="v down mono">-22.6%</div></div>
+          </div>
+          <div class="dish">
+            <div class="dish-glass">
+              <svg viewBox="0 0 128 128"><path class="blob" style="animation-delay:.9s" d="M64,34 C80,34 94,48 94,64 C94,82 80,94 64,94 C48,94 34,82 34,64 C34,48 48,34 64,34 Z" fill="#2F8F5B" fill-opacity="0.55"/></svg>
+            </div>
+            <div class="dish-label"><div class="t">攻防加壓後</div><div class="v up mono">微幅回升</div></div>
+          </div>
+        </div>
+        <div class="dish-legend">
+          <span><i style="background:#3E6FA6"></i>基準情境</span>
+          <span><i style="background:#C1442E"></i>危機情境（曝光／道歉）</span>
+          <span><i style="background:#2F8F5B"></i>政黨攻防後回升</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="problem">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">// 傳統民調的天花板</span>
+      <h2>選情一天一變，傳統民調卻困在上個世代。</h2>
+      <p>電話民調的先天限制，讓團隊永遠只能看到選戰的「上週」，而非「現在」。</p>
+    </div>
+    <div class="problem-grid reveal">
+      <div class="problem-card"><div class="big mono">90%</div><div class="desc">拒答率，樣本蒐集越來越困難</div></div>
+      <div class="problem-card"><div class="big mono">6-8萬</div><div class="desc">元／天的追蹤成本，資源耗損龐大</div></div>
+      <div class="problem-card"><div class="big mono">2-3天</div><div class="desc">資料整理時差，錯過決策黃金期</div></div>
+      <div class="problem-card"><div class="big mono">問一次</div><div class="desc">受訪者產生記憶殘留與框架效應，無法真正 A/B 測試</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ADVANTAGES -->
+<section class="advantages" id="advantages">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">// 三大超越優勢</span>
+      <h2>從碳基到矽基，一場民調方法論的範式轉移。</h2>
+      <p>不是取代傳統民調，而是在正式砸錢之前，先用 AI 跑完所有可能的分歧點。</p>
+    </div>
+    <div class="adv-grid">
+      <div class="adv-card reveal">
+        <div class="adv-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F8F5B" stroke-width="1.8"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" stroke-linejoin="round"/></svg></div>
+        <span class="idx">01</span>
+        <h3>極致邊際成本、秒級擬真</h3>
+        <p>數千份樣本分鐘級完成，邊際成本趨近於零，不再受限於人力與電話涵蓋率。</p>
+      </div>
+      <div class="adv-card reveal">
+        <div class="adv-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F8F5B" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.8 2.8M7.8 16.2 5 19"/></svg></div>
+        <span class="idx">02</span>
+        <h3>無記憶殘留的多宇宙實驗</h3>
+        <p>AI 代理人每次測試都能清除先前記憶、重置回初始狀態，實現真正意義上的真空 A/B 測試。</p>
+      </div>
+      <div class="adv-card reveal">
+        <div class="adv-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F8F5B" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+        <span class="idx">03</span>
+        <h3>配額抽樣與母體結構校準</h3>
+        <p>結合內政部戶政資料與 12 屆中選會選舉資料，精算 3,000 人樣本的最佳甜蜜點。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CASE STUDIES -->
+<section class="cases" id="cases">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">// 實證案例</span>
+      <h2>不是概念展示，是真實選情事件的模擬還原。</h2>
+      <p>用兩個真實案例，驗證矽基民調在危機模擬與政策共識探測上的精準度。</p>
+    </div>
+
+    <div class="tab-bar reveal">
+      <button class="tab-btn active" data-tab="crisis">【選戰危機】台北兒虐案</button>
+      <button class="tab-btn" data-tab="policy">【政務溝通】流浪動物 12 夜案</button>
+    </div>
+
+    <div class="case-panel active" id="tab-crisis">
+      <div class="case-layout reveal">
+        <div class="case-card">
+          <span class="tagline">CASE 01 · 平行宇宙攻防壓力測試</span>
+          <h3>台北兒虐案：四個平行情境，還原輿情每一步走向</h3>
+          <ul class="scenario-list">
+            <li><b>01</b>無事件基準情境</li>
+            <li><b>02</b>事件曝光與北市府初步回覆</li>
+            <li><b>03</b>衝突升級與教育局公開道歉</li>
+            <li><b>04</b>政黨攻防加壓</li>
+          </ul>
+          <ul class="insight-list">
+            <li>AI 追問揭示「生活求穩」：選民害怕換人執政導致市政磨合期過長</li>
+            <li>選民排斥激進言詞與過度政治操作，包括抗中牌</li>
+            <li>危機處置相對可接受：道歉檢討比硬拗推託更能被原諒</li>
+            <li>現任優勢：建立「講話有分寸、像個市長樣」的保守沉穩形象</li>
+          </ul>
+        </div>
+        <div class="metric-box">
+          <div class="metric-row">
+            <div class="metric-row-top"><span class="lbl">事件曝光後好感度</span><span class="val down mono">-18.9%</span></div>
+            <div class="bar-track"><div class="bar-fill alert" data-w="81"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-top"><span class="lbl">教育局公開道歉後</span><span class="val down mono">-22.6%</span></div>
+            <div class="bar-track"><div class="bar-fill alert" data-w="77"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-top"><span class="lbl">政黨攻防加壓情境</span><span class="val up mono">微幅回升</span></div>
+            <div class="bar-track"><div class="bar-fill" data-w="60"></div></div>
+          </div>
+          <div class="highlight-stat">
+            <div class="n">支持度 ≠ 看好度</div>
+            <div class="t">矽基民調成功校準 AI 早期邏輯矛盾，區隔「個人想投給誰」與「客觀評估誰會贏」。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="case-panel" id="tab-policy">
+      <div class="case-layout reveal">
+        <div class="case-card">
+          <span class="tagline">CASE 02 · 探測爭議政策的最大公約數</span>
+          <h3>流浪動物「12 夜人道處置」：三階段矽基民意模擬</h3>
+          <ul class="scenario-list">
+            <li><b>01</b>直覺前測 — 支持恢復 36.9% vs 不支持 46.2%</li>
+            <li><b>02</b>AI Agent 正反對話交鋒</li>
+            <li><b>03</b>多維度價值與治理成本取捨</li>
+          </ul>
+          <ul class="insight-list">
+            <li>「保障居民人身安全」由 38.0% 降至 20.2%（-17.8 個百分點）</li>
+            <li>「源頭減少棄養、非法繁殖」由 19.0% 升至 39.0%（+20.0 個百分點）</li>
+            <li>加入預算排擠條件後，設施擴充支持度由 48.6% 降至 30.0%</li>
+          </ul>
+        </div>
+        <div class="metric-box">
+          <div class="metric-row">
+            <div class="metric-row-top"><span class="lbl">居民人身安全（權衡前→後）</span><span class="val down mono">38.0→20.2%</span></div>
+            <div class="bar-track"><div class="bar-fill alert" data-w="53"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-top"><span class="lbl">源頭減少棄養（權衡前→後）</span><span class="val up mono">19.0→39.0%</span></div>
+            <div class="bar-track"><div class="bar-fill" data-w="100"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-top"><span class="lbl">設施擴充（加入預算排擠後）</span><span class="val down mono">48.6→30.0%</span></div>
+            <div class="bar-track"><div class="bar-fill alert" data-w="62"></div></div>
+          </div>
+          <div class="highlight-stat">
+            <div class="n">37.7%</div>
+            <div class="t">最高共識方案：不恢復 12 夜制度，但對重病、重傷或高攻擊風險犬貓，經專業評估後人道處置。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY -->
+<section class="method" id="method">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">// 方法論</span>
+      <h2>不是死板 Persona，是會思考的動態選民模型。</h2>
+      <p>七大決策模式、六大政治世代、四層動態訊息餵養，讓每個 AI Agent 都像真實選民一樣思考。</p>
+    </div>
+    <div class="bento">
+      <div class="cell big reveal">
+        <span class="tag">DECISION MODELS</span>
+        <h4>七大決策模式</h4>
+        <p>從政黨捷徑型到反感排除型，大幅提升不同 Agent 間的行為區辨度，避免趨中偏誤與討好式答題。</p>
+        <div class="decision-tags">
+          <span><i style="background:#2F8F5B"></i>政黨捷徑型</span><span><i style="background:#C1442E"></i>候選人好感型</span><span><i style="background:#C0902B"></i>單一議題型</span>
+          <span><i style="background:#3E6FA6"></i>現況評價型</span><span><i style="background:#2F8F5B"></i>社會跟隨型</span><span><i style="background:#C1442E"></i>低涉入臨場型</span><span><i style="background:#C0902B"></i>反感排除型</span>
+        </div>
+      </div>
+      <div class="cell reveal">
+        <span class="tag">DATA STRUCTURE</span>
+        <div class="num-big mono">28</div>
+        <p style="margin-top:8px;">項屬性欄位，橫跨人口結構、社會政治參數、媒體習慣 4 層資料</p>
+      </div>
+      <div class="cell reveal">
+        <span class="tag">GEO CALIBRATION</span>
+        <div class="num-big mono">358</div>
+        <p style="margin-top:8px;">鄉鎮市區，比對 1994–2022 年 12 屆中選會選舉資料校準版圖</p>
+      </div>
+      <div class="cell wide reveal">
+        <span class="tag">POLITICAL GENERATIONS</span>
+        <h4>六大政治世代歷史印記</h4>
+        <p>以關鍵歷史事件作為記憶基點，注入深層政治認知。</p>
+        <div class="gen-tags">
+          <span>59歲以上・白色恐怖／解嚴</span>
+          <span>28-38歲・太陽花學運</span>
+          <span>20-27歲・反送中／2024國會</span>
+        </div>
+      </div>
+      <div class="cell wide reveal">
+        <span class="tag">LIVE FEED</span>
+        <h4>四層動態訊息餵養</h4>
+        <p>年輕 Agent 接收 Threads／IG 話題，中高齡 Agent 聚焦 FB／LINE，同步導入即時新聞與地方議題進行實時模擬。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AUDIENCE -->
+<section class="audience" id="audience">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">// 適用場景</span>
+      <h2>找到屬於你的戰場。</h2>
+      <p>從選戰危機處理到政策溝通，矽基民調依角色與需求提供對應的情報武器。</p>
+    </div>
+    <div class="aud-grid">
+      <div class="aud-card reveal">
+        <span class="k mono">01 · 選戰危機</span>
+        <h4>平行宇宙攻防壓力測試</h4>
+        <p class="who">競選團隊掌舵者、參選人幕僚、政黨輿情分析師</p>
+        <p class="func">無記憶殘留 A/B 測試，預演每個危機處置的後座力</p>
+      </div>
+      <div class="aud-card reveal">
+        <span class="k mono">02 · 政務溝通</span>
+        <h4>打破少數極端聲量</h4>
+        <p class="who">縣市政府機關／局處、智庫與研究學者</p>
+        <p class="func">探測爭議政策的最大公約數，看見沉默多數的真實想法</p>
+      </div>
+      <div class="aud-card reveal">
+        <span class="k mono">03 · 追蹤效益</span>
+        <h4>每日選情動態追蹤</h4>
+        <p class="who">競選團隊掌舵者、參選人幕僚、政黨輿情分析師</p>
+        <p class="func">極低邊際成本，支援幕僚早會前的「日更決策」</p>
+      </div>
+      <div class="aud-card reveal">
+        <span class="k mono">04 · 方法論革命</span>
+        <h4>從碳基到矽基的範式轉移</h4>
+        <p class="who">競選策略長、政黨數據分析師、政府研考幕僚</p>
+        <p class="func">高頻率、低成本的資料監測基礎建設</p>
+      </div>
+      <div class="aud-card reveal">
+        <span class="k mono">05 · 選民建模</span>
+        <h4>拒絕死板 Persona</h4>
+        <p class="who">選戰大腦、政治公關顧問、縣市長幕僚</p>
+        <p class="func">動態行為參數 + 每日輿情餵養，複製真實選民思考</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRACKING -->
+<section class="tracking" id="tracking">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">// 每日追蹤方案</span>
+      <h2>當對手還在等三天前的數據，你已經看到今天早上的變化。</h2>
+    </div>
+    <div class="compare">
+      <div class="compare-card old reveal">
+        <div class="head mono">傳統電話追蹤民調</div>
+        <div class="compare-row"><span>每日樣本量</span><span class="v mono">約 400 份</span></div>
+        <div class="compare-row"><span>每日費用</span><span class="v mono">6–8 萬元</span></div>
+        <div class="compare-row"><span>拒答率</span><span class="v mono">高達 90%</span></div>
+        <div class="compare-row"><span>資料整理時差</span><span class="v mono">2–3 天</span></div>
+      </div>
+      <div class="compare-card new reveal">
+        <div class="head mono">矽基 Tracking</div>
+        <div class="compare-row"><span>樣本規模</span><span class="v mono">3,000 人虛擬受眾池</span></div>
+        <div class="compare-row"><span>邊際成本</span><span class="v mono">趨近於零</span></div>
+        <div class="compare-row"><span>拒答率</span><span class="v mono">0%</span></div>
+        <div class="compare-row"><span>決策時效</span><span class="v mono">日更決策，早會前可用</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final-cta" id="cta">
+  <div class="hero-bg-glow" style="top:-100px;"></div>
+  <div class="wrap" style="position:relative; z-index:2;">
+    <div class="eyebrow reveal"><span class="dot-pulse"></span>核心戰略定位</div>
+    <blockquote class="reveal">矽基民調並非要取代傳統民調，而是一套高效的<b>「方向感探索工具」</b>，讓團隊在正式投入大筆資源前，進行低成本、高效率的情境兵推。</blockquote>
+    <div class="strategy-pair reveal">
+      <div class="a">矽基快速兵推</div>
+      <div class="b">碳基精準驗證</div>
+    </div>
+    <div class="hero-ctas reveal">
+      <a href="mailto:hello@tpoc.tw?subject=矽基民調 情境兵推預約" class="btn-primary">預約情境兵推 →</a>
+      <a href="#cases" class="btn-secondary">重新查看實證案例</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div class="brand">
+      <div class="brand-mark">矽</div>
+      <div class="brand-text">
+        <span class="name">矽基民調</span>
+        <span class="sub">TPOC 台灣議題研究中心</span>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="#advantages">核心優勢</a>
+      <a href="#cases">實證案例</a>
+      <a href="#method">方法論</a>
+      <a href="#audience">適用場景</a>
+    </div>
+    <div class="foot-copy">© 2026 TPOC 台灣議題研究中心 · 矽基民調</div>
+  </div>
+</footer>
+
+<script>
+// mobile nav
+const navToggle = document.getElementById('navToggle');
+const mobileMenu = document.getElementById('mobileMenu');
+navToggle.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+
+// case tabs
+const tabBtns = document.querySelectorAll('.tab-btn');
+tabBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    tabBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.case-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    document.querySelectorAll('#tab-' + btn.dataset.tab + ' .bar-fill').forEach(bar => {
+      bar.style.width = bar.dataset.w + '%';
+    });
+  });
+});
+
+// scroll reveal
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('in');
+      if (entry.target.querySelectorAll) {
+        entry.target.querySelectorAll('.bar-fill').forEach(bar => {
+          bar.style.width = bar.dataset.w + '%';
+        });
+      }
+      io.unobserve(entry.target);
+    }
+  });
+}, {threshold:0.12});
+revealEls.forEach(el => io.observe(el));
+
+// initial bar fill for active tab metrics on load (in case above viewport)
+window.addEventListener('load', () => {
+  document.querySelectorAll('.case-panel.active .bar-fill').forEach(bar => {
+    setTimeout(()=>{ bar.style.width = bar.dataset.w + '%'; }, 400);
+  });
+});
+</script>
+
+</body>
+</html>
